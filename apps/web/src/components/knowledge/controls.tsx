@@ -27,6 +27,8 @@ export const useResource = <T,>(path: string, enabled = true) => {
   return useQuery({
     queryKey: ["knowledge", scope, path],
     queryFn: ({ signal }) => knowledgeGet<T>(path, { signal }),
+    staleTime: 0,
+    refetchOnMount: "always",
     enabled,
     retry: false,
     refetchInterval: (query) =>
