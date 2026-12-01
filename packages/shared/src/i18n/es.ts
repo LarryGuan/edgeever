@@ -1,8 +1,10 @@
+import { knowledgeEn } from "./knowledge";
 import { noteImportEs } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const es = {
+  knowledge: knowledgeEn,
   noteImport: noteImportEs,
   "notebookAppearance": {
     "inversion": "Invertir",
@@ -1617,6 +1619,7 @@ export const es = {
     },
     "toolbar": {
       "open": "Plugins",
+      "starting": "Iniciando los plugins activados…",
       "empty": "Los plugins activados aún no han proporcionado ningún comando ni panel.",
       "manage": "Gestionar plugins y temas"
     },
@@ -3678,6 +3681,12 @@ export const es = {
     }
   },
   "noteLinkPicker": {
+    "create": "Crear y enlazar nota",
+    "noteTitle": "Título de la nota",
+    "createOffline": "Conéctate para crear y enlazar esta nota.",
+    "createFailed": "No se pudo enlazar la nota. Reinténtalo con el mismo título y cuaderno.",
+    "createdDetached": "La nota se ha creado. El texto original cambió mientras se guardaba.",
+    "linkHere": "Enlazar la nota creada en el cursor",
     "title": "Vincular nota",
     "searchPlaceholder": "Buscar notas para vincular",
     "empty": "No se encontraron notas",

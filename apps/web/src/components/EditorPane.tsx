@@ -1,4 +1,6 @@
 import { autoUpdate } from "@floating-ui/react-dom";
+import { KnowledgeTagExtension, jumpToKnowledgeHit } from "./editor/knowledge-tags";
+import { showKnowledge, takeKnowledgeHit } from "@/lib/knowledge";
 import { AI_ASSISTANT_LAUNCHER_POSITION } from "@/lib/ai-assistant-launcher";
 import { editorClipboardTextSerializer } from "@/lib/editor-clipboard";
 import { useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo, lazy, Suspense, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -102,6 +104,8 @@ import {
   createNoteLinkSuggestionExtension,
   type NoteLinkSuggestionLabels,
 } from "./editor/NoteLinkSuggestion";
+import { NoteLinkCreateDialog, type LinkCreation } from "./editor/NoteLinkCreateDialog";
+import { findKnowledgeNoteSuggestions } from "@/lib/knowledge";
 import { useMarkdownTheme } from "./ThemeProvider";
 const MarkdownSourceEditor = lazy(() =>
   import("./editor/MarkdownSourceEditor").then((module) => ({
@@ -534,6 +538,8 @@ const RichEditorPane = ({
   const openNoteSearchFromSelectionRef = useRef<(text: string, showReplace?: boolean) => void>(() => undefined);
   const closeNoteReplaceRef = useRef<() => void>(() => undefined);
   const [noteLinkPickerOpen, setNoteLinkPickerOpen] = useState(false);
+  const [linkCreation, setLinkCreation] = useState<LinkCreation | null>(null);
+  useEffect(() => { setLinkCreation(null); }, [memo?.id, localDataScope]);
   const [noteLinkQuery, setNoteLinkQuery] = useState("");
   const [noteLinkHintPosition, setNoteLinkHintPosition] = useState<NoteLinkHintPosition | null>(null);
   const [externalLinkDialogOpen, setExternalLinkDialogOpen] = useState(false);
@@ -862,15 +868,19 @@ const RichEditorPane = ({
     empty: t("noteLinkPicker.empty"),
     close: t("noteLinkPicker.close"),
     untitled: t("common.untitledMemo"),
+    create: t("noteLinkPicker.create"),
   };
   const noteLinkSuggestionExtensionRef = useRef<ReturnType<typeof createNoteLinkSuggestionExtension> | null>(null);
   if (!noteLinkSuggestionExtensionRef.current) {
     noteLinkSuggestionExtensionRef.current = createNoteLinkSuggestionExtension({
       getCurrentMemoId: () => memoRef.current?.id ?? null,
       getLabels: () => noteLinkSuggestionLabelsRef.current,
+      onCreate: (request) => {
+        if (memoRef.current && request.editor.isEditable) setLinkCreation({ ...request, sourceId: memoRef.current.id });
+      },
       searchMemos: async (query) => {
         const result = await repository.listMemos({ q: query, limit: 20, includeTotal: false });
-        return result.memos;
+        return findKnowledgeNoteSuggestions(query, result.memos);
       },
     });
   }
@@ -1326,6 +1336,7 @@ const RichEditorPane = ({
         table: { table: { renderWrapper: true } },
       }),
       EdgeEverLink.configure({ openOnClick: false }),
+      KnowledgeTagExtension,
       inlineFieldExtension,
       EdgeEverCodeBlock.configure({ lowlight: codeBlockLowlight, defaultLanguage: "plaintext" }),
       ThemeBlock,
@@ -2850,6 +2861,17 @@ const RichEditorPane = ({
   }, [isTrashView, memo, editor]);
 
   useEffect(() => {
+    if (!memo?.id || hydratedEditorMemoId !== memo.id || !isEditorReady(editor)) return;
+    const jump = () => {
+      const hit = takeKnowledgeHit(memo.id);
+      if (hit) jumpToKnowledgeHit(editor, hit);
+    };
+    jump();
+    window.addEventListener("edgeever:knowledge-jump", jump);
+    return () => window.removeEventListener("edgeever:knowledge-jump", jump);
+  }, [memo?.id, hydratedEditorMemoId, editor]);
+
+  useEffect(() => {
     if (!useMobilePlainTextEditor) {
       return;
     }
@@ -3375,6 +3397,7 @@ const RichEditorPane = ({
     historyOpen ||
       shareOpen ||
       mobileNotebookSheetOpen ||
+      linkCreation ||
       noteLinkPickerOpen ||
       externalLinkDialogOpen ||
       resourceDialog ||
@@ -4156,6 +4179,19 @@ const RichEditorPane = ({
     <div className="relative flex h-full min-w-0 bg-transparent">
       <div ref={editorColumnRef} className="relative flex h-full min-w-0 min-h-0 flex-1 flex-col">
       {selectionActionBar}
+      {linkCreation && linkCreation.sourceId === memo.id && !effectiveReadOnly && (
+        <NoteLinkCreateDialog request={linkCreation} scope={localDataScope} notebooks={notebookOptions}
+          defaultNotebookId={memo.notebookId} sourceIsCurrent={() => memoRef.current?.id === linkCreation.sourceId}
+          onClose={() => setLinkCreation(null)}
+          create={async (input) => {
+            const result = await api.createNoteLinkTarget(input);
+            if (result.memo.isDeleted) throw new Error(t("noteLinkPicker.createFailed"));
+            void queryClient.invalidateQueries({ queryKey: ["memos"] });
+            void queryClient.invalidateQueries({ queryKey: ["notebooks"] });
+            void queryClient.invalidateQueries({ queryKey: ["memo-link-search"] });
+            return result.memo;
+          }} />
+      )}
       <ExternalLinkDialog
         open={externalLinkDialogOpen}
         onOpenChange={setExternalLinkDialogOpen}
@@ -4521,6 +4557,7 @@ const RichEditorPane = ({
                 <Type className="h-4 w-4" />
               </Button>
             )}
+            {!memo.isDeleted && !isLocalMemoId(memo.id) && !readOnly && <Button size="sm" variant="ghost" onClick={() => showKnowledge({ tab: "profile", memoId: memo.id })}>{t("knowledge.object")}</Button>}
             <MemoEditorHeaderActions
               moreButtonClassName={cn(!mobileEditingActive && !readOnly && "hidden sm:inline-flex")}
               moreMenuClassName="w-56 rounded-md"

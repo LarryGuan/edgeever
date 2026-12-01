@@ -76,6 +76,7 @@ import {
   restoreMemoRevision as restoreMemoRevisionService,
 } from "./memo-revision-service";
 import { registerTagRoutes } from "./tag-routes";
+import { registerKnowledgeRoutes } from "./knowledge-routes";
 import { registerTemplateRoutes } from "./template-routes";
 import { registerAuthRoutes } from "./auth-routes";
 import { registerApiTokenRoutes } from "./api-token-routes";
@@ -373,6 +374,7 @@ registerSyncRoutes(app, {
 });
 registerImportRoutes(app);
 registerTagRoutes(app);
+registerKnowledgeRoutes(app);
 registerPosterRenderRoutes(app);
 registerPluginDistributionRoutes(app);
 registerScheduledTaskRoutes(app);
@@ -395,7 +397,8 @@ registerMemoRoutes(app, {
   emptyTrash: (...args) => emptyTrashMemosRecord(...args),
   getMemoDetail: (...args) => getMemoDetail(...args),
   listMemos: (...args) => listMemos(...args),
-  listMemoRevisions: (...args) => listMemoRevisionsService(...args, getMemoDetail, false),
+  listMemoRevisions: (db, workspaceId, memoId, limit, revision) =>
+    listMemoRevisionsService(db, workspaceId, memoId, limit, getMemoDetail, false, revision),
   duplicateMemo: (...args) => duplicateMemoRecord(...args),
   mergeMemos: (...args) => mergeMemosRecord(...args),
   moveMemos: (...args) => moveMemosRecord(...args),

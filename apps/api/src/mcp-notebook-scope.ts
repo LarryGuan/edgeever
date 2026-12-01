@@ -1,8 +1,14 @@
 import type { AuthContext } from "./api-context";
 import { AppError } from "./app-error";
+import { hasScopes } from "./request-auth";
 import type { DatabaseAdapter } from "./storage-contract";
 
+const KNOWLEDGE_READ_TOOLS = new Set([
+  "search_knowledge_objects", "get_knowledge_object", "query_knowledge_paths", "get_knowledge_rules",
+  "list_knowledge_tags", "search_tagged_paragraphs", "get_note_backlinks",
+]);
 const SAFE_SCOPED_TOOLS = new Set([
+  ...KNOWLEDGE_READ_TOOLS,
   "get_current_user",
   "search_memos",
   "list_memos",
@@ -150,8 +156,12 @@ const requireMemoTargets = async (
   }
 };
 
-export const isMcpToolAvailableForAuth = (auth: AuthContext, name: string) =>
-  !hasMcpNotebookScope(auth) || SAFE_SCOPED_TOOLS.has(name);
+export const isMcpToolAvailableForAuth = (auth: AuthContext, name: string) => {
+  if (KNOWLEDGE_READ_TOOLS.has(name)) {
+    return hasScopes(auth, name === "list_knowledge_tags" ? ["read:memos", "read:tags"] : ["read:memos"]);
+  }
+  return !hasMcpNotebookScope(auth) || SAFE_SCOPED_TOOLS.has(name);
+};
 
 export const prepareMcpNotebookScopedCall = async (
   database: DatabaseAdapter,

@@ -1,4 +1,6 @@
 import { getCurrentWorkspaceIdentity } from "./memo-service";
+import { createNoteLinkTarget } from "./note-link-target";
+import { z } from "zod";
 import {
   DeleteMemosSchema,
   DuplicateMemoSchema,
@@ -73,6 +75,7 @@ type MemoRouteDependencies = {
     workspaceId: string,
     memoId: string,
     limit: number,
+    revision?: number,
   ) => Promise<MemoRevision[]>;
   listMemos: (database: DatabaseAdapter, input: ListMemosInput) => Promise<ListMemosResult>;
   duplicateMemo: (
@@ -161,6 +164,19 @@ export const registerMemoRoutes = (
       limit: Number(context.req.query("limit") ?? 100),
       cursor: context.req.query("cursor"),
     }));
+  });
+
+  app.post("/api/v1/note-link-targets", zValidator("json", z.object({
+    requestId: z.uuid(), notebookId: z.string().trim().min(1), title: z.string().trim().min(1).max(160),
+  })), async (context) => {
+    const denied = requireScopes(context, "read:memos", "write:memos");
+    if (denied) return denied;
+    try {
+      const memo = await createNoteLinkTarget(context.env.storage.db, getWorkspaceId(context), context.req.valid("json"), getAuditActor(context), getActorLabel(context));
+      return context.json({ memo });
+    } catch (error) {
+      return handleAppError(context, error);
+    }
   });
 
   app.post("/api/v1/memos", zValidator("json", MemoCreateSchema), async (context) => {
@@ -319,6 +335,11 @@ export const registerMemoRoutes = (
   app.get("/api/v1/memos/:id/revisions", async (context) => {
     const denied = requireScopes(context, "read:memos");
     if (denied) return denied;
+    const requested = context.req.query("revision");
+    const revision = requested === undefined ? undefined : Number(requested);
+    if (requested !== undefined && (!/^\d+$/.test(requested) || !Number.isSafeInteger(revision))) {
+      return badRequest(context, "Expected a nonnegative revision number.");
+    }
 
     try {
       const revisions = await dependencies.listMemoRevisions(
@@ -326,6 +347,7 @@ export const registerMemoRoutes = (
         getWorkspaceId(context),
         context.req.param("id"),
         dependencies.clampNumber(Number(context.req.query("limit") ?? 50), 1, 100),
+        revision,
       );
       return context.json({ revisions });
     } catch (error) {

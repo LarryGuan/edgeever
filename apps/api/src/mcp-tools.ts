@@ -1,3 +1,5 @@
+import { knowledgeMcpTools } from "./knowledge-mcp";
+import { knowledgeIndexMcpTools } from "./knowledge-index-mcp";
 import { posterPatchInputSchema, posterOperationsInputSchema } from "./mcp-poster-schema";
 import { ARCHITECTURE_RESOURCE_ICONS, INFOGRAPHIC_NOTE_TEMPLATES, POSTER_FORMATS, POSTER_TEMPLATES, POSTER_TEMPLATE_SELECTION_INSTRUCTION, TABLE_FIELD_TYPES } from "@edgeever/shared";
 
@@ -145,6 +147,8 @@ const infographicDataSchema = {
 };
 
 const MCP_TOOL_DEFINITIONS = [
+  ...knowledgeMcpTools,
+  ...knowledgeIndexMcpTools,
   {
     name: "get_current_user",
     description:
@@ -766,13 +770,14 @@ const MCP_TOOL_DEFINITIONS = [
   },
   {
     name: "list_memo_revisions",
-    description: "List revision history for a memo.",
+    description: "List memo history. Supply revision to find the retained snapshot matching an evidence revision; an empty result means the snapshot is unavailable.",
     inputSchema: {
       type: "object",
       required: ["memoId"],
       additionalProperties: false,
       properties: {
         memoId: { type: "string" },
+        revision: { type: "integer", minimum: 0 },
         limit: { type: "integer", minimum: 1, maximum: 100 },
       },
     },
@@ -1081,6 +1086,8 @@ const MCP_TOOL_DEFINITIONS = [
 ];
 
 const READ_ONLY_MCP_TOOLS = new Set([
+  ...knowledgeMcpTools.map(tool => tool.name),
+  ...knowledgeIndexMcpTools.map(tool => tool.name),
   "get_current_user",
   "search_memos",
   "list_memos",

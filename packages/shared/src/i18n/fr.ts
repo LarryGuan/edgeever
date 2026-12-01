@@ -1,8 +1,10 @@
+import { knowledgeEn } from "./knowledge";
 import { noteImportFr } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const fr = {
+  knowledge: knowledgeEn,
   noteImport: noteImportFr,
   notebookAppearance: {
     inversion: "Inverser",
@@ -3679,6 +3681,12 @@ export const fr = {
     }
   },
   noteLinkPicker: {
+    create: "Créer et lier une note",
+    noteTitle: "Titre de la note",
+    createOffline: "Connectez-vous au réseau pour créer et lier cette note.",
+    createFailed: "Impossible de lier la note. Réessayez avec le même titre et le même carnet.",
+    createdDetached: "La note a été créée. Le texte d’origine a changé durant l’enregistrement.",
+    linkHere: "Lier la note créée à la position du curseur",
     title: "Lier une note",
     searchPlaceholder: "Rechercher des notes à lier",
     empty: "Aucune note trouvée",

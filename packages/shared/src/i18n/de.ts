@@ -1,8 +1,10 @@
+import { knowledgeEn } from "./knowledge";
 import { noteImportDe } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const de = {
+  knowledge: knowledgeEn,
   noteImport: noteImportDe,
   "notebookAppearance": {
     "inversion": "Invertieren",
@@ -1617,6 +1619,7 @@ export const de = {
     },
     "toolbar": {
       "open": "Plugins",
+      "starting": "Aktivierte Plugins werden gestartet…",
       "empty": "Aktivierte Plugins haben bisher keine Befehle oder Panels bereitgestellt.",
       "manage": "Plugins und Designs verwalten"
     },
@@ -3678,6 +3681,12 @@ export const de = {
     }
   },
   "noteLinkPicker": {
+    "create": "Notiz erstellen und verlinken",
+    "noteTitle": "Notiztitel",
+    "createOffline": "Stelle eine Verbindung her, um die Notiz zu erstellen und zu verlinken.",
+    "createFailed": "Die Notiz konnte nicht verlinkt werden. Versuche es mit demselben Titel und Notizbuch erneut.",
+    "createdDetached": "Die Notiz wurde erstellt. Der ursprüngliche Text hat sich beim Speichern geändert.",
+    "linkHere": "Erstellte Notiz am Cursor verlinken",
     "title": "Notiz verlinken",
     "searchPlaceholder": "Notizen zum Verlinken suchen",
     "empty": "Keine Notizen gefunden",

@@ -771,6 +771,8 @@ export const createEdgeEverClient = (options: EdgeEverClientOptions = {}) => {
 
   return {
     fetchAiProvider: providerFetch(),
+    knowledgeRequest: <T>(route: string, init?: RequestInit) =>
+      request<T>(`/api/v1/knowledge/${route}`, init),
     getInstanceHealth: () => request<InstanceHealth>("/api/health"),
     ...pluginCapabilities,
     pluginAi: {
@@ -1448,6 +1450,9 @@ export const createEdgeEverClient = (options: EdgeEverClientOptions = {}) => {
 
     importMemos: (payload: ImportMemosInput) => request<ImportMemosResponse>("/api/v1/imports/memos", { method: "POST", body: JSON.stringify(payload) }),
 
+    createNoteLinkTarget: (payload: { requestId: string; notebookId: string; title: string }) =>
+      request<MemoResponse>("/api/v1/note-link-targets", { method: "POST", body: JSON.stringify(payload) }),
+
     createMemo: (payload: {
       notebookId: string;
       title?: string;
@@ -1690,7 +1695,9 @@ export const createEdgeEverClient = (options: EdgeEverClientOptions = {}) => {
         body: JSON.stringify({}),
       }),
 
-    listMemoRevisions: (memoId: string) => request<ListMemoRevisionsResponse>(`/api/v1/memos/${encodeURIComponent(memoId)}/revisions`),
+    listMemoRevisions: (memoId: string, revision?: number) => request<ListMemoRevisionsResponse>(
+      `/api/v1/memos/${encodeURIComponent(memoId)}/revisions${revision === undefined ? "" : "?revision=" + encodeURIComponent(revision)}`,
+    ),
 
     restoreMemoRevision: (memoId: string, revisionId: string) =>
       request<MemoResponse>(`/api/v1/memos/${encodeURIComponent(memoId)}/revisions/${encodeURIComponent(revisionId)}/restore`, {

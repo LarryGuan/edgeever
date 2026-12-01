@@ -1,8 +1,10 @@
+import { knowledgeEn } from "./knowledge";
 import { noteImportJa } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const ja = {
+  knowledge: knowledgeEn,
   noteImport: noteImportJa,
   notebookAppearance: {
     inversion: "反転",
@@ -3483,6 +3485,12 @@ export const ja = {
     },
   },
   noteLinkPicker: {
+    create: "ノートを作成してリンク",
+    noteTitle: "ノートのタイトル",
+    createOffline: "オンラインにしてからノートを作成してリンクしてください。",
+    createFailed: "ノートをリンクできませんでした。同じタイトルとノートブックでもう一度お試しください。",
+    createdDetached: "ノートを作成しました。保存中に元のテキストが変更されました。",
+    linkHere: "カーソル位置に作成したノートへのリンクを挿入",
     title: "ノートをリンク",
     searchPlaceholder: "リンクするノートを検索",
     empty: "ノートが見つかりません",

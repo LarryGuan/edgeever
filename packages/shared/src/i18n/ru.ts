@@ -1,8 +1,10 @@
+import { knowledgeEn } from "./knowledge";
 import { noteImportRu } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const ru = {
+  knowledge: knowledgeEn,
   noteImport: noteImportRu,
   notebookAppearance: {
     inversion: "Инверсия",
@@ -3494,6 +3496,12 @@ export const ru = {
     },
   },
   noteLinkPicker: {
+    create: "Создать заметку и вставить ссылку",
+    noteTitle: "Название заметки",
+    createOffline: "Для создания заметки и вставки ссылки подключитесь к сети.",
+    createFailed: "Не удалось вставить ссылку. Попробуйте ещё раз с тем же названием и блокнотом.",
+    createdDetached: "Заметка создана. Исходный текст изменился во время сохранения.",
+    linkHere: "Вставить ссылку на созданную заметку в позиции курсора",
     title: "Ссылка на заметку",
     searchPlaceholder: "Поиск заметок для ссылки",
     empty: "Заметки не найдены",

@@ -1,9 +1,11 @@
+import { knowledgeEn } from "./knowledge";
 import { errorScreensEnUS } from "./error-screens-en-US";
 import { noteImportEnUS } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const enUS = {
+  knowledge: knowledgeEn,
   noteImport: noteImportEnUS,
   notebookAppearance: {
     inversion: "Invert",
@@ -3494,6 +3496,12 @@ export const enUS = {
     },
   },
   noteLinkPicker: {
+    create: "Create and link note",
+    noteTitle: "Note title",
+    createOffline: "Connect to create and link this note.",
+    createFailed: "The note could not be linked. Retry with the same title and notebook.",
+    createdDetached: "The note was created. The original text changed while it was saving.",
+    linkHere: "Link the created note at the cursor",
     title: "Link a note",
     searchPlaceholder: "Search notes to link",
     empty: "No notes found",

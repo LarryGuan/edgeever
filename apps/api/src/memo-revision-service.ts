@@ -104,6 +104,7 @@ export const listMemoRevisions = async (
   limit: number,
   getMemoDetail: MemoRevisionDependencies["getMemoDetail"],
   includeDeleted = true,
+  revision?: number,
 ): Promise<MemoRevision[]> => {
   const memo = await getMemoDetail(db, workspaceId, memoId, includeDeleted);
   if (!memo) throw new AppError("not_found", "Memo not found", 404);
@@ -112,10 +113,10 @@ export const listMemoRevisions = async (
     `SELECT id, memo_id, revision, title, tags_json, content_json, content_markdown,
             content_text, content_hash, created_by, created_at
      FROM memo_revisions
-     WHERE memo_id = ?
+     WHERE memo_id = ? ${revision === undefined ? "" : "AND revision = ?"}
      ORDER BY revision DESC, created_at DESC
      LIMIT ?`,
-  ).bind(memoId, limit).all<MemoRevisionRow>();
+  ).bind(memoId, ...(revision === undefined ? [] : [revision]), limit).all<MemoRevisionRow>();
 
   return rows.results.map(mapMemoRevision);
 };

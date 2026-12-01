@@ -3,7 +3,7 @@ import { Extension, type Editor, type Range } from "@tiptap/core";
 import { ReactRenderer } from "@tiptap/react";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from "@tiptap/suggestion";
-import { Link2 } from "lucide-react";
+import { Link2, Plus } from "lucide-react";
 import { createMemoLinkHref, type MemoSummary } from "@edgeever/shared";
 import {
   Command,
@@ -19,10 +19,14 @@ export type NoteLinkSuggestionLabels = {
   empty: string;
   close: string;
   untitled: string;
+  create?: string;
 };
 
-type NoteLinkSuggestionProps = SuggestionProps<MemoSummary, MemoSummary> & {
+export type NoteLinkCandidate = Pick<MemoSummary, "id" | "title" | "excerpt" | "isDeleted">;
+export type NoteLinkCreateRequest = { editor: Editor; range: Range; query: string };
+type NoteLinkSuggestionProps = SuggestionProps<NoteLinkCandidate, NoteLinkCandidate> & {
   labels: NoteLinkSuggestionLabels;
+  onCreate?: (request: NoteLinkCreateRequest) => void;
 };
 
 export type NoteLinkSuggestionHandle = {
@@ -31,44 +35,49 @@ export type NoteLinkSuggestionHandle = {
 
 const noteLinkSuggestionPluginKey = new PluginKey("edgeever-note-link-suggestion");
 
-export const filterNoteLinkSuggestions = (items: MemoSummary[], currentMemoId: string | null) =>
+export const filterNoteLinkSuggestions = (items: NoteLinkCandidate[], currentMemoId: string | null) =>
   items.filter((memo) => memo.id !== currentMemoId && !memo.isDeleted);
 
 export const NoteLinkSuggestion = forwardRef<NoteLinkSuggestionHandle, NoteLinkSuggestionProps>(
-  ({ command, items, labels }, ref) => {
+  ({ command, items, labels, editor, query, range, onCreate }, ref) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
-    const selectedItem = items[Math.min(selectedIndex, Math.max(0, items.length - 1))];
+    const canCreate = Boolean(onCreate && query.trim() && query.trim().length <= 160);
+    const count = items.length + Number(canCreate);
+    const index = Math.min(selectedIndex, Math.max(0, count - 1));
+    const create = () => onCreate?.({ editor, query, range: { ...range } });
 
     useEffect(() => setSelectedIndex(0), [items]);
 
     useImperativeHandle(ref, () => ({
       onKeyDown: ({ event }) => {
-        if (!items.length) return false;
+        if (!count || event.isComposing || event.keyCode === 229) return false;
         if (event.key === "ArrowUp") {
-          setSelectedIndex((current) => (current + items.length - 1) % items.length);
+          setSelectedIndex((current) => (current + count - 1) % count);
           return true;
         }
         if (event.key === "ArrowDown") {
-          setSelectedIndex((current) => (current + 1) % items.length);
+          setSelectedIndex((current) => (current + 1) % count);
           return true;
         }
         if (event.key === "Enter") {
-          command(items[Math.min(selectedIndex, items.length - 1)]);
+          if (index < items.length) command(items[index]);
+          else create();
           return true;
         }
         return false;
       },
-    }), [command, items, selectedIndex]);
+    }));
 
     return (
       <Command
         aria-label={labels.menu}
         className="w-[min(28rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200 shadow-2xl ring-1 ring-slate-950/5"
         shouldFilter={false}
-        value={selectedItem?.id}
+        value={items[index]?.id ?? "create-note"}
         onValueChange={(value) => {
           const index = items.findIndex((item) => item.id === value);
           if (index >= 0) setSelectedIndex(index);
+          else if (value === "create-note") setSelectedIndex(items.length);
         }}
       >
         <CommandList className="max-h-[min(22rem,55dvh)] p-1.5">
@@ -87,6 +96,12 @@ export const NoteLinkSuggestion = forwardRef<NoteLinkSuggestionHandle, NoteLinkS
                 <span className="max-w-40 truncate text-xs text-slate-400">{item.excerpt}</span>
               </CommandItem>
             ))}
+            {canCreate && (
+              <CommandItem value="create-note" className={COMMAND_ITEM_STRONG_SELECTED_CLASS_NAME}
+                onMouseDown={(event) => event.preventDefault()} onSelect={create}>
+                <Plus className="h-4 w-4 shrink-0" /><span className="truncate">{labels.create} · {query.trim()}</span>
+              </CommandItem>
+            )}
           </CommandGroup>
         </CommandList>
         <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2 text-xs text-slate-400">
@@ -106,15 +121,14 @@ export const insertSuggestedNoteLink = ({
   range,
 }: {
   editor: Editor;
-  item: MemoSummary;
-  labels: NoteLinkSuggestionLabels;
+  item: Pick<MemoSummary, "title" | "id">;
+  labels: Pick<NoteLinkSuggestionLabels, "untitled">;
   range: Range;
 }) => {
-  editor
+  return editor
     .chain()
     .focus()
-    .deleteRange(range)
-    .insertContent({
+    .insertContentAt(range, {
       type: "text",
       text: item.title || labels.untitled,
       marks: [{
@@ -129,14 +143,16 @@ export const createNoteLinkSuggestionExtension = ({
   getCurrentMemoId,
   getLabels,
   searchMemos,
+  onCreate,
 }: {
   getCurrentMemoId: () => string | null;
   getLabels: () => NoteLinkSuggestionLabels;
-  searchMemos: (query: string) => Promise<MemoSummary[]>;
+  searchMemos: (query: string) => Promise<NoteLinkCandidate[]>;
+  onCreate?: (request: NoteLinkCreateRequest) => void;
 }) => Extension.create({
   name: "edgeeverNoteLinkSuggestion",
   addProseMirrorPlugins() {
-    return [Suggestion<MemoSummary, MemoSummary>({
+    return [Suggestion<NoteLinkCandidate, NoteLinkCandidate>({
       editor: this.editor,
       pluginKey: noteLinkSuggestionPluginKey,
       char: "@",
@@ -173,11 +189,11 @@ export const createNoteLinkSuggestionExtension = ({
           onStart: (props) => {
             renderer = new ReactRenderer(NoteLinkSuggestion, {
               editor: props.editor,
-              props: { ...props, labels: getLabels() },
+              props: { ...props, labels: getLabels(), onCreate },
             });
             unmount = props.mount(renderer.element);
           },
-          onUpdate: (props) => renderer?.updateProps({ ...props, labels: getLabels() }),
+          onUpdate: (props) => renderer?.updateProps({ ...props, labels: getLabels(), onCreate }),
           onKeyDown: (props) => renderer?.ref?.onKeyDown(props) ?? false,
           onExit: () => {
             unmount?.();

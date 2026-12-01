@@ -1,3 +1,5 @@
+import { knowledgeService } from "./knowledge-service";
+import { runKnowledgeIndexMcpTool } from "./knowledge-index-mcp";
 import { requestPosterRender, readPosterRenderJob, posterRenderJob } from "./poster-render-service";
 import { applyPosterEdits, compilePosterMemo, posterCapabilities } from "./mcp-poster-tools";
 import { resolveObjectStorage } from "./object-storage";
@@ -270,6 +272,25 @@ export const callMcpTool = async (
   } = dependencies;
 
   switch (name) {
+    case "list_knowledge_tags":
+    case "search_tagged_paragraphs":
+    case "get_note_backlinks": {
+      assertScope(auth, "read:memos");
+      if (name === "list_knowledge_tags") assertScope(auth, "read:tags");
+      const scope = getMcpNotebookScope(auth);
+      return runKnowledgeIndexMcpTool(name, args, c.env.storage.db, auth.workspaceId, scope.restricted ? scope.allowedIds : null);
+    }
+    case "search_knowledge_objects":
+    case "get_knowledge_object":
+    case "query_knowledge_paths":
+    case "get_knowledge_rules": {
+      assertScope(auth, "read:memos");
+      const knowledge = knowledgeService(c.env.storage.db, auth);
+      if (name === "get_knowledge_rules") return knowledge.rules();
+      if (name === "search_knowledge_objects") return knowledge.search(args);
+      if (name === "get_knowledge_object") return knowledge.detail(getRequiredString(args.memoId, "memoId"), args);
+      return knowledge.paths(args);
+    }
     case "get_current_user": {
       return await getCurrentWorkspaceIdentity(c.env.storage.db, auth);
     }
@@ -930,6 +951,10 @@ export const callMcpTool = async (
     }
     case "list_memo_revisions": {
       assertScope(auth, "read:memos");
+      const revision=args.revision;
+      if (revision !== undefined && (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0)) {
+        throw new AppError("invalid_input", "Expected a nonnegative revision number.");
+      }
       return {
         revisions: await listMemoRevisionsService(
           c.env.storage.db,
@@ -937,6 +962,8 @@ export const callMcpTool = async (
           getRequiredString(args.memoId, "memoId"),
           clampNumber(Number(args.limit ?? 50), 1, 100),
           getMemoDetail,
+          revision === undefined,
+          revision,
         ),
       };
     }

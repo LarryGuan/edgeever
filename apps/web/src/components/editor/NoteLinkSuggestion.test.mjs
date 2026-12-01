@@ -3,6 +3,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TextSelection } from "@tiptap/pm/state";
 import { ensureTestWindowDom } from "../../lib/restore-test-global.mjs";
+import { trackNoteLinkRange } from "./NoteLinkCreateDialog.tsx";
 import {
   filterNoteLinkSuggestions,
   insertSuggestedNoteLink,
@@ -88,6 +89,21 @@ describe("note link suggestion", () => {
       memo({ id: "deleted", isDeleted: true }),
       memo({ id: "available" }),
     ], "current").map((item) => item.id)).toEqual(["available"]);
+  });
+
+  test("an in-flight creation follows edits before the original @ and refuses a replaced query", () => {
+    ensureTestWindowDom();
+    const editor = new Editor({ extensions: [StarterKit], content: {
+      type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Note @Project" }] }],
+    } });
+    const anchor = trackNoteLinkRange({ editor, range: { from: 6, to: 14 }, query: "Project" });
+    expect(anchor.read()).toEqual({ from: 6, to: 14 });
+    editor.commands.insertContentAt(1, { type: "text", text: "A " });
+    expect(anchor.read()).toEqual({ from: 8, to: 16 });
+    editor.commands.insertContentAt({ from: 8, to: 16 }, { type: "text", text: "something else" });
+    expect(anchor.read()).toBeNull();
+    anchor.dispose();
+    editor.destroy();
   });
 
   test("replaces the @ query with the existing internal-note link format", () => {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Pencil, Tag, Trash2 } from "lucide-react";
+import { ChevronLeft, Info, Pencil, Tag, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { ButtonTooltip } from "@/components/ui/button-tooltip";
@@ -11,6 +11,7 @@ import type { TagSummary } from "@edgeever/shared";
 import { AppConfirmDialog } from "./dialogs/ConfirmDialogs";
 import type { EdgeEverRepository } from "@/lib/repository";
 import { ExecutionCenterButton } from "@/components/execution/ExecutionCenterButton";
+import { showKnowledge } from "@/lib/knowledge";
 
 export const TagsPane = ({
   onClose,
@@ -33,6 +34,7 @@ export const TagsPane = ({
   const invalidateTagData = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["tags"] }),
+      queryClient.invalidateQueries({ queryKey: ["knowledge"] }),
       queryClient.invalidateQueries({ queryKey: ["memos"] }),
       queryClient.invalidateQueries({ queryKey: ["memo"] }),
     ]);
@@ -62,10 +64,14 @@ export const TagsPane = ({
           </ButtonTooltip>
           <div className="min-w-0">
             <h1 className={`flex items-center gap-2 ${WORKSPACE_PAGE_TITLE_CLASSNAME}`}><Tag className="h-4 w-4 text-slate-900" />{t("tagsDialog.title")}</h1>
-            <p className="mt-0.5 text-xs text-slate-500">{t("tagsDialog.count", { count: tags.length })}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{t("knowledge.documentTags")} · {tags.length}</p>
           </div>
         </div>
-        <ExecutionCenterButton onClick={onOpenExecutionCenter} />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={()=>showKnowledge({tab:"tags"})}>{t("knowledge.inlineTags")}</Button>
+          <Button variant="ghost" size="sm" onClick={()=>showKnowledge({tab:"directory"})}>{t("knowledge.objects")}</Button>
+          <ExecutionCenterButton onClick={onOpenExecutionCenter} />
+        </div>
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4 lg:px-6 lg:py-6">
@@ -101,7 +107,7 @@ export const TagsPane = ({
                         <><span className="block truncate text-sm font-semibold text-slate-950">#{tag.name}</span><span className="mt-1 block text-xs text-slate-500">{t("tagsDialog.memoCount", { count: tag.memoCount })}{tag.updatedAt ? ` · ${formatDateTime(tag.updatedAt)}` : ""}</span></>
                       </button>
                     )}
-                    {!isEditing && <><Button size="icon" variant="ghost" title={t("tagsDialog.renameTitle")} aria-label={t("tagsDialog.renameAria", { name: tag.name })} onClick={() => { setEditingTagName(tag.name); setEditingTagValue(tag.name); }}><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="danger" title={t("tagsDialog.deleteTitle")} aria-label={t("tagsDialog.deleteAria", { name: tag.name })} onClick={() => setTagDeleteConfirmation(tag)}><Trash2 className="h-4 w-4" /></Button></>}
+                    {!isEditing && <><Button size="icon" variant="ghost" title={t("knowledge.tagUsage")} onClick={() => showKnowledge({ tab: "tags", tag: tag.name })}><Info className="h-4 w-4" /></Button><Button size="icon" variant="ghost" title={t("tagsDialog.renameTitle")} aria-label={t("tagsDialog.renameAria", { name: tag.name })} onClick={() => { setEditingTagName(tag.name); setEditingTagValue(tag.name); }}><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="danger" title={t("tagsDialog.deleteTitle")} aria-label={t("tagsDialog.deleteAria", { name: tag.name })} onClick={() => setTagDeleteConfirmation(tag)}><Trash2 className="h-4 w-4" /></Button></>}
                   </div>
                 );
               })}

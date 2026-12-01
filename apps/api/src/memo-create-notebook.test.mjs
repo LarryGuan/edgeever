@@ -2,7 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { globSync, readFileSync } from "node:fs";
 import { AppError } from "./app-error.ts";
-import { createMemoRecord } from "./memo-service.ts";
+import { createMemoRecord, getMemoDetail } from "./memo-service.ts";
+import { createNoteLinkTarget } from "./note-link-target.ts";
 import { createSelfHostedStorageAdapter } from "./self-hosted-storage-adapter.ts";
 
 const opened = [];
@@ -48,4 +49,19 @@ test("a live notebook still creates the memo", async () => {
   );
   expect(memo.notebookId).toBe("inbox");
   expect(memo.title).toBe("Video");
+});
+
+test("two overlapping link confirmations and a retry resolve to one cloud memo", async () => {
+  const { db, sqlite } = setup();
+  const payload = { notebookId: "inbox", title: "Project A", requestId: crypto.randomUUID() };
+  const create = () => createNoteLinkTarget(db, "paw", payload, actor, "user");
+  const [first, second] = await Promise.all([create(), create()]);
+  expect(first.id).toBe(second.id);
+  expect((await create()).id).toBe(first.id);
+  expect((await getMemoDetail(db, "paw", first.id)).title).toBe(payload.title);
+  expect(sqlite.query("SELECT COUNT(*) AS n FROM memos WHERE workspace_id='paw'").get().n).toBe(1);
+  await expect(createNoteLinkTarget(db, "paw", { ...payload, title: "Other" }, actor, "user")).rejects.toThrow("request has changed");
+  sqlite.exec("UPDATE memos SET is_deleted=1 WHERE workspace_id='paw'");
+  await expect(create()).rejects.toThrow("unavailable");
+  expect(sqlite.query("SELECT COUNT(*) AS n FROM memos WHERE workspace_id='paw'").get().n).toBe(1);
 });

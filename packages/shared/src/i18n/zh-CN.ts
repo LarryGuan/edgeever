@@ -1,8 +1,10 @@
+import { knowledgeZh } from "./knowledge";
 import { noteImportZhCN } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const zhCN = {
+  knowledge: knowledgeZh,
   noteImport: noteImportZhCN,
   notebookAppearance: {
     inversion: "反转",
@@ -3511,6 +3513,12 @@ export const zhCN = {
     },
   },
   noteLinkPicker: {
+    create: "新建并引用",
+    noteTitle: "笔记标题",
+    createOffline: "联网后可以新建并引用，原文已保留。",
+    createFailed: "暂时无法引用笔记，请用相同标题和笔记本重试。",
+    createdDetached: "笔记已创建。原先的文字已变化，可以手动插入链接。",
+    linkHere: "在当前光标引用已创建的笔记",
     title: "引用笔记",
     searchPlaceholder: "搜索要引用的笔记",
     empty: "没有找到可引用的笔记",

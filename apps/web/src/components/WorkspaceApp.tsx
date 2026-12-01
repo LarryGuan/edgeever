@@ -1,4 +1,5 @@
 import { DesktopAttachmentWritebacks } from "./attachments/DesktopAttachmentWritebacks";
+import { KnowledgeWorkspace } from "./knowledge/KnowledgeWorkspace";
 import { useNoteImport } from "@/lib/note-import/use-note-import";
 import { NotebookAppearanceDialog } from "./dialogs/NotebookAppearanceDialog";
 import { ShareMemoDialog } from "./dialogs/ShareMemoDialog";
@@ -4190,6 +4191,7 @@ export const WorkspaceApp = ({
         </main>
       </div>
 
+      <KnowledgeWorkspace key={localDataScope} scope={localDataScope} repository={repository} notebooks={notebooks} onOpenMemo={handleOpenLinkedMemo}/>
       <QuickMemoSwitcher
         open={quickSwitcherOpen}
         query={quickSwitcherQuery}

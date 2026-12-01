@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { getMemoDisplayTitle, hasTableDocumentMarker, parseDiagramDocument, type MemoDetail } from "@edgeever/shared";
 import { EditorPane } from "@/components/EditorPane";
+import { KnowledgeWorkspace } from "./knowledge/KnowledgeWorkspace";
 import { EditorPaneErrorBoundary } from "@/components/EditorPaneErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { api, getCachedDesktopSession } from "@/lib/api";
@@ -191,6 +192,7 @@ export const NoteWindowApp = ({ memoId }: { memoId: string }) => {
 
   return (
     <main className="flex h-[100dvh] min-h-0 flex-col bg-background">
+      <KnowledgeWorkspace key={localDataScope} scope={localDataScope} repository={repository} notebooks={notebooksQuery.data?.notebooks ?? []} onOpenMemo={openInMainWindow} />
       <DesktopAttachmentWritebacks scope={localDataScope} />
       {closeError && (
         <div role="alert" className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs leading-5 text-rose-800">

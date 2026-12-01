@@ -234,20 +234,23 @@ describe("memo route contracts", () => {
   });
 
   test("clamps revision history limits and maps domain errors", async () => {
-    let receivedLimit;
+    let receivedLimit, receivedRevision;
     const successful = createDependencies({
-      listMemoRevisions: async (_database, _workspaceId, _memoId, limit) => {
+      listMemoRevisions: async (_database, _workspaceId, _memoId, limit, revision) => {
         receivedLimit = limit;
+        receivedRevision = revision;
         return [{ id: "rev_1", revision: 1 }];
       },
     });
     const response = await createApp(successful).request(
-      "/api/v1/memos/memo_1/revisions?limit=500",
+      "/api/v1/memos/memo_1/revisions?limit=500&revision=0",
       {},
       environment,
     );
     expect(response.status).toBe(200);
     expect(receivedLimit).toBe(100);
+    expect(receivedRevision).toBe(0);
+    expect((await createApp(successful).request("/api/v1/memos/memo_1/revisions?revision=-1",{},environment)).status).toBe(400);
 
     const missing = createDependencies({
       listMemoRevisions: async () => {

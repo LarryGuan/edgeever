@@ -1,8 +1,10 @@
+import { knowledgeTw } from "./knowledge";
 import { noteImportZhTW } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const zhTW = {
+  knowledge: knowledgeTw,
   noteImport: noteImportZhTW,
   notebookAppearance: {
     inversion: "反轉",
@@ -3493,6 +3495,12 @@ export const zhTW = {
     },
   },
   noteLinkPicker: {
+    create: "新增並引用",
+    noteTitle: "筆記標題",
+    createOffline: "連線後即可新增並引用，原文已保留。",
+    createFailed: "暫時無法引用筆記，請以相同標題和筆記本重試。",
+    createdDetached: "筆記已建立。原先的文字已變更，可以手動插入連結。",
+    linkHere: "在目前游標引用已建立的筆記",
     title: "引用筆記",
     searchPlaceholder: "搜尋要引用的筆記",
     empty: "沒有找到可引用的筆記",

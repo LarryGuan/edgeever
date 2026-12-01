@@ -1,8 +1,10 @@
+import { knowledgeEn } from "./knowledge";
 import { noteImportPl } from "./note-import";
 import { memoTemplateSeedTranslations } from "../memo-template-seeds";
 
 // Shared by the PWA and native mobile clients.
 export const pl = {
+  knowledge: knowledgeEn,
   noteImport: noteImportPl,
   notebookAppearance: {
     inversion: "Odwrócenie",
@@ -3483,6 +3485,12 @@ export const pl = {
     },
   },
   noteLinkPicker: {
+    create: "Utwórz i połącz notatkę",
+    noteTitle: "Tytuł notatki",
+    createOffline: "Połącz się z siecią, aby utworzyć i połączyć notatkę.",
+    createFailed: "Nie udało się połączyć notatki. Spróbuj ponownie z tym samym tytułem i notatnikiem.",
+    createdDetached: "Notatka została utworzona. Pierwotny tekst zmienił się podczas zapisu.",
+    linkHere: "Wstaw odnośnik do utworzonej notatki w miejscu kursora",
     title: "Połącz z notatką",
     searchPlaceholder: "Szukaj notatek do połączenia",
     empty: "Nie znaleziono notatek",
