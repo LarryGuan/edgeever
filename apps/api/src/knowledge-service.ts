@@ -442,9 +442,16 @@ export function knowledgeService(db: DatabaseAdapter, auth: AuthContext) {
     const pairs = await db
       .prepare(
         withEdges +
-          ` SELECT ${edgeJson("a")} firstEdge, ${edgeJson("b")} secondEdge
-      FROM edges a JOIN edges b ON b.fromId=a.toId WHERE a.fromId=? AND a.kind='role' AND a.role=? AND b.kind='product'
-      AND ${dates("a")} AND ${dates("b")} ORDER BY a.id,b.id LIMIT ? OFFSET ?`,
+          `, first_hop AS (
+        SELECT a.toId project, MIN(a.id) id FROM edges a
+        WHERE a.fromId=? AND a.kind='role' AND a.role=? AND ${dates("a")} GROUP BY a.toId
+      ), second_hop AS (
+        SELECT b.fromId project,b.toId product,MIN(b.id) id FROM edges b
+        WHERE b.fromId IN (SELECT project FROM first_hop) AND b.kind='product' AND ${dates("b")}
+        GROUP BY b.fromId,b.toId
+      ) SELECT ${edgeJson("a")} firstEdge, ${edgeJson("b")} secondEdge
+      FROM first_hop f JOIN second_hop s ON s.project=f.project
+      JOIN edges a ON a.id=f.id JOIN edges b ON b.id=s.id ORDER BY f.project,s.product LIMIT ? OFFSET ?`,
       )
       .bind(...visibility, ws, memoId, role, day, day, day, day, limit + 1, offset)
       .all<{ firstEdge: string; secondEdge: string }>();

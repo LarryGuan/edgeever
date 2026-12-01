@@ -66,6 +66,8 @@ test("an existing note can be mentioned by alias and a role can cite the mention
     const relation = profile.getByRole("listitem").filter({ hasText: projectTitle });
     await expect(relation).toContainText("负责人");
     await expect(relation.getByRole("button", { name: new RegExp(sourceTitle + " · v[0-9]+") })).toBeVisible();
+    await relation.getByRole("button", { name: /查看记录时的正文/ }).click();
+    await expect(relation.locator("pre")).toContainText(`#memo=${personId}`);
   } finally {
     for (const id of created) await page.request.delete(`/api/v1/memos/${id}`);
   }

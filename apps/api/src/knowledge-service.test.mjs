@@ -129,6 +129,16 @@ test("scope filters every relation endpoint and evidence on both hops, including
   }
   await expect(limited.detail("private")).rejects.toThrow("Record not found");
 });
+test("multiple visible sources for the same two hops produce a single paged path", async () => {
+  await full.addRelation(first);
+  await full.addRelation({...first,sourceId:"p"});
+  await full.addRelation(second);
+  await full.addRelation({...second,sourceId:"x"});
+  const result=await limited.paths({memoId:"p",on:"2026-06-01",limit:1});
+  expect(result.paths).toHaveLength(1);
+  expect(result.hasMore).toBe(false);
+  expect((await limited.detail("p")).relations).toHaveLength(2);
+});
 test("rules are explicitly designated, revocable and cannot reveal an invisible memo", async () => {
   await full.saveRule({ memoId: "private" });
   expect((await full.rules()).rule.memoId).toBe("private");
