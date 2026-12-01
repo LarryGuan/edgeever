@@ -1,9 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { getPluginDetailPage, getPluginDetailPath, getPluginToolbarGroups, hasPluginSettings, isPluginCardCommand, isPluginMenuCommand, isPluginMenuPanel } from "./plugin-navigation.ts";
+import { getPluginDetailPage, getPluginDetailPath, getPluginToolbarGroups, hasPluginSettings, isPluginCardCommand, isPluginMenuCommand, isPluginMenuPanel, isPluginToolbarLoading } from "./plugin-navigation.ts";
 
 const plugin = { type: "plugin", id: "example", settings: { fields: [{ key: "token", type: "secret", label: "Token" }] } };
 
 describe("plugin settings navigation", () => {
+  test("distinguishes plugin startup and catalog restore from a genuinely empty toolbar", () => {
+    expect(isPluginToolbarLoading({ activationState: "starting", catalogSyncing: false })).toBe(true);
+    expect(isPluginToolbarLoading({ activationState: "ready", catalogSyncing: true })).toBe(true);
+    expect(isPluginToolbarLoading({ activationState: "ready", catalogSyncing: false })).toBe(false);
+  });
+
   test("links directly to settings while preserving the existing overview URL", () => {
     expect(getPluginDetailPath("example")).toBe("/plugins/example");
     expect(getPluginDetailPath("example", "settings")).toBe("/plugins/example?view=settings");

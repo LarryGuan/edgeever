@@ -1475,6 +1475,7 @@ export const zhCN = {
     },
     toolbar: {
       open: "插件",
+      starting: "正在启动已启用的插件…",
       empty: "已启用的插件还没有提供命令或面板。",
       manage: "管理插件与主题",
     },

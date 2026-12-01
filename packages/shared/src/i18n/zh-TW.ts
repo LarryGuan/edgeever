@@ -1475,6 +1475,7 @@ export const zhTW = {
     },
     toolbar: {
       open: "外掛",
+      starting: "正在啟動已啟用的外掛…",
       empty: "已啟用的外掛還沒有提供命令或面板。",
       manage: "管理外掛與主題",
     },

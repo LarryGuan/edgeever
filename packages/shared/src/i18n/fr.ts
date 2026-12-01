@@ -1617,6 +1617,7 @@ export const fr = {
     },
     toolbar: {
       open: "Plugins",
+      starting: "Démarrage des plugins activés…",
       empty: "Les plugins activés n'ont encore fourni aucune commande ni aucun panneau.",
       manage: "Gérer les plugins et les thèmes"
     },

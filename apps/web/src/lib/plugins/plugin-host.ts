@@ -54,7 +54,7 @@ import {
   toWorkspaceExtensionUpsert,
   type PluginCatalogAdapter,
 } from "@/lib/plugins/plugin-catalog-sync";
-import { loadResolvedPluginMarketplace } from "@/lib/plugins/plugin-marketplace";
+import { loadBundledPluginMarketplace } from "@/lib/plugins/plugin-marketplace";
 import { hasAcknowledgedPluginTrustWarning } from "@/lib/plugins/plugin-trust";
 import { subscribeRepositoryMutations, type RepositoryMutationEvent } from "@/lib/repository-events";
 import type { WorkspaceExtension } from "@edgeever/shared";
@@ -202,6 +202,8 @@ export interface PluginHostSnapshot {
   panels: RegisteredPluginPanel[];
   embeds: RegisteredPluginEmbed[];
   activeThemeId: string | null;
+  activationState: "starting" | "ready";
+  catalogSyncing: boolean;
 }
 
 interface PluginHostOptions {
@@ -462,13 +464,24 @@ export class EdgeEverPluginHost {
   private readonly eventListeners = new Map<keyof PluginEventMap, Set<{ pluginId: string; listener: (payload: never) => void }>>();
   private extensions = readInstalledExtensions();
   private activeThemeId = readStorageItem(ACTIVE_THEME_STORAGE_KEY);
-  private snapshot: PluginHostSnapshot = { catalogErrors: [], extensions: [], commands: [], panels: [], embeds: [], activeThemeId: null };
+  private snapshot: PluginHostSnapshot = {
+    catalogErrors: [],
+    extensions: [],
+    commands: [],
+    panels: [],
+    embeds: [],
+    activeThemeId: null,
+    activationState: "starting",
+    catalogSyncing: false,
+  };
   private editorAdapter: PluginEditorAdapter | null = null;
   private navigationAdapter: PluginNavigationAdapter | null = null;
   private panelAdapter: PluginPanelAdapter | null = null;
   private themeObserver: MutationObserver | null = null;
   private repositoryEventDisposer: (() => void) | null = null;
   private started = false;
+  private activationState: PluginHostSnapshot["activationState"] = "starting";
+  private catalogSyncing = false;
   private lifecycleQueue: Promise<void> = Promise.resolve();
   private readonly activatingPlugins = new Map<string, Promise<void>>();
 
@@ -522,19 +535,31 @@ export class EdgeEverPluginHost {
 
   activateEnabled() {
     return this.enqueueLifecycle(async () => {
-    this.start();
-    const pendingTrustPluginIds = await this.syncFromCatalogOnce();
-    for (const extension of this.extensions) {
-      if (!extension.enabled || extension.manifest.type !== "plugin") continue;
-      await this.activatePlugin(extension.manifest.id).catch(() => undefined);
-    }
-    this.applyActiveTheme();
-    return pendingTrustPluginIds;
+      this.activationState = "starting";
+      this.refreshSnapshot();
+      this.start();
+      const enabledPluginIds = this.extensions
+        .filter((extension) => extension.enabled && extension.manifest.type === "plugin")
+        .map((extension) => extension.manifest.id);
+      await Promise.all(enabledPluginIds.map((pluginId) => this.activatePlugin(pluginId).catch(() => undefined)));
+      this.applyActiveTheme();
+      this.activationState = "ready";
+      this.refreshSnapshot();
+      return [] as string[];
     });
   }
 
   syncFromCatalog() {
-    return this.enqueueLifecycle(async () => this.syncFromCatalogOnce());
+    return this.enqueueLifecycle(async () => {
+      this.catalogSyncing = true;
+      this.refreshSnapshot();
+      try {
+        return await this.syncFromCatalogOnce();
+      } finally {
+        this.catalogSyncing = false;
+        this.refreshSnapshot();
+      }
+    });
   }
 
   private async syncFromCatalogOnce() {
@@ -552,7 +577,7 @@ export class EdgeEverPluginHost {
     this.catalogErrors = [];
     let officialIds = new Set<string>();
     try {
-      const marketplace = await loadResolvedPluginMarketplace();
+      const marketplace = await loadBundledPluginMarketplace();
       officialIds = new Set(
         marketplace.entries.filter((entry) => entry.publisher === "edgeever").map((entry) => entry.id),
       );
@@ -1906,6 +1931,8 @@ export class EdgeEverPluginHost {
       })),
       embeds: [...this.embeds.values()].map(({ pluginId, type }) => ({ pluginId, type })),
       activeThemeId: this.activeThemeId,
+      activationState: this.activationState,
+      catalogSyncing: this.catalogSyncing,
     };
     for (const listener of this.listeners) listener();
   }

@@ -33,6 +33,24 @@ test('concurrent enable requests share a single asynchronous activation', async 
   expect(calls()).toBe(1); expect(host.getSnapshot().panels.filter(p => p.pluginId === id)).toHaveLength(1);
   await host.dispose();
 });
+test('starts enabled browser plugins without waiting for the cloud catalog', async () => {
+  const { host, id } = setup();
+  let catalogReads = 0;
+  host.catalogAdapter = {
+    list: async () => { catalogReads++; return []; },
+    upsert: async () => { throw new Error('not used'); },
+    remove: async () => { throw new Error('not used'); },
+  };
+  host.extensions.find(e => e.manifest.id === id).enabled = true;
+  const activation = host.activateEnabled();
+  expect(host.getSnapshot().activationState).toBe('starting');
+  host.repository.listMemos = async () => ({ memos: [], totalCount: 0, nextCursor: null });
+  await activation;
+  expect(catalogReads).toBe(0);
+  expect(host.getSnapshot().activationState).toBe('ready');
+  expect(host.getSnapshot().panels.filter(p => p.pluginId === id)).toHaveLength(1);
+  await host.dispose();
+});
 test('effect cleanup and restart do not strand an async plugin activation', async () => {
   const { host, id, started, release, calls } = setup();
   host.extensions.find(e => e.manifest.id === id).enabled = true;

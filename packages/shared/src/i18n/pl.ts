@@ -1464,6 +1464,7 @@ export const pl = {
     },
     toolbar: {
       open: "Wtyczki",
+      starting: "Uruchamianie włączonych wtyczek…",
       empty: "Włączone wtyczki nie udostępniły jeszcze żadnych poleceń ani paneli.",
       manage: "Zarządzaj wtyczkami i motywami",
     },

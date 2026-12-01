@@ -20,6 +20,10 @@ export const isPluginMenuCommand = (command: { menu?: boolean }) => command.menu
 export const isPluginMenuPanel = (panel: { purpose?: string }) =>
   panel.purpose === "dashboard" || panel.purpose === "onboarding" || !panel.purpose;
 
+export const isPluginToolbarLoading = (
+  snapshot: Pick<PluginHostSnapshot, "activationState" | "catalogSyncing">,
+) => snapshot.activationState === "starting" || snapshot.catalogSyncing;
+
 const isDashboardLauncherCommand = (
   command: { title: string },
   panels: Array<{ title: string; purpose?: string }>,

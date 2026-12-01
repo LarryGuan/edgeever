@@ -13,7 +13,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { PluginPanelDialog } from "@/components/plugins/PluginPanelDialog";
 import { cn } from "@/lib/utils";
-import { getPluginToolbarGroups } from "@/lib/plugins/plugin-navigation";
+import { getPluginToolbarGroups, isPluginToolbarLoading } from "@/lib/plugins/plugin-navigation";
 import type {
   EdgeEverPluginHost,
   RegisteredPluginAction,
@@ -50,6 +50,7 @@ export const PluginToolbarMenu = ({
 
   const groups = getPluginToolbarGroups(snapshot);
   const hasActions = groups.some((group) => group.actions.length > 0);
+  const loading = isPluginToolbarLoading(snapshot);
   const activePanelRegistered = Boolean(activePanelPluginId && activePanelId && snapshot.panels.some(
     (panel) => panel.pluginId === activePanelPluginId && panel.id === activePanelId
   ));
@@ -139,7 +140,12 @@ export const PluginToolbarMenu = ({
               <DropdownMenuLabel className="truncate text-xs text-slate-500">{group.name}</DropdownMenuLabel>
               {group.actions.map((action) => renderAction(action, group.pluginId))}
             </div>
-          )) : (
+          )) : loading ? (
+            <div className="flex items-center justify-center gap-2 px-2 py-5 text-xs leading-5 text-slate-500" role="status">
+              <LoaderCircle className="h-4 w-4 animate-spin" />
+              <span>{t("plugins.toolbar.starting")}</span>
+            </div>
+          ) : (
             <div className="px-2 py-5 text-center text-xs leading-5 text-slate-500">{t("plugins.toolbar.empty")}</div>
           )}
 
