@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { registerKnowledgeRoutes } from "./knowledge-routes.ts";
 import { registerMcpRoutes } from "./mcp-routes.ts";
 import { callMcpTool } from "./mcp-tool-service.ts";
-import { listMemoRevisions } from "./memo-revision-service.ts";
+import { listMemoRevisions, shouldSnapshotMemoRevision } from "./memo-revision-service.ts";
 import { knowledgeService } from "./knowledge-service.ts";
 import { createSelfHostedStorageAdapter } from "./self-hosted-storage-adapter.ts";
 
@@ -202,9 +202,9 @@ test("REST and MCP reads agree on visible evidence and reject unauthorized opera
 });
 
 test("historical evidence selects the exact revision beyond the recent page and reports absent snapshots", async () => {
-  sql.query("UPDATE memo_contents SET revision=0 WHERE memo_id='e1'").run();
+  sql.query("UPDATE memo_contents SET revision=0,content_markdown='v0' WHERE memo_id='e1'").run();
   expect((await full.addRelation(first)).relation.sourceRevision).toBe(0);
-  for (let version = 0; version <= 60; version++) {
+  for (let version = 1; version <= 60; version++) {
     sql.query(
       "INSERT INTO memo_revisions(id,memo_id,revision,title,tags_json,content_json,content_hash,created_by,content_markdown,content_text) VALUES(?,?,?,'Evidence','[]','{}','hash','tester',?,?)",
     )
@@ -219,4 +219,32 @@ test("historical evidence selects the exact revision beyond the recent page and 
   await expect(listMemoRevisions(db, user.workspaceId, "e1", 1, async () => null, false, 2)).rejects.toThrow(
     "not found",
   );
+});
+
+test("confirming evidence preserves v1 during rapid edits and creates exactly one snapshot", async () => {
+  sql.exec(`INSERT INTO memo_revisions(id,memo_id,revision,title,content_json,content_hash,content_markdown)
+    VALUES('previous','e1',0,'e1','{}','hash-v0','v0');
+    UPDATE memo_contents SET revision=1,content_hash='hash-v1',content_markdown='v1',content_text='v1'
+      WHERE memo_id='e1';`);
+  const v1 = sql.query(`SELECT m.id,m.title,m.tags_json,c.revision,c.content_hash,c.content_markdown,c.content_text,c.content_json
+    FROM memos m JOIN memo_contents c ON c.memo_id=m.id WHERE m.id='e1'`).get();
+  expect(await shouldSnapshotMemoRevision(db,v1,"e1","[]","hash-v2",new Date().toISOString())).toBe(false);
+  const [{relation:a},{relation:b}] = await Promise.all([full.addRelation(first),full.addRelation(first)]);
+  expect(a.id).toBe(b.id);
+  await full.addRelation({...first,role:"顾问"});
+  sql.exec("UPDATE memo_contents SET revision=2,content_hash='hash-v2',content_markdown='v2' WHERE memo_id='e1'");
+  expect((await full.addRelation(first)).relation.sourceRevision).toBe(1);
+  const history=await listMemoRevisions(db,user.workspaceId,"e1",5,async()=>({id:"e1"}),false,1);
+  expect(history).toHaveLength(1);
+  expect(history[0]).toMatchObject({revision:1,contentMarkdown:"v1",contentText:"v1",contentHash:"hash-v1"});
+  expect(sql.query("SELECT COUNT(*) n FROM memo_revisions WHERE memo_id='e1' AND revision=2").get().n).toBe(0);
+});
+
+test("an invalid relation has no evidence snapshot and a failed snapshot rolls back the new relation", async () => {
+  await expect(full.addRelation({...first,toId:"x"})).rejects.toThrow("compatible");
+  expect(sql.query("SELECT COUNT(*) n FROM memo_revisions WHERE memo_id='e1'").get().n).toBe(0);
+  sql.exec("CREATE TEMP TRIGGER reject_capture BEFORE INSERT ON memo_revisions BEGIN SELECT RAISE(ABORT,'test snapshot failure'); END");
+  await expect(full.addRelation(first)).rejects.toThrow("test snapshot failure");
+  expect((await full.detail("p")).relations).toEqual([]);
+  expect(sql.query("SELECT COUNT(*) n FROM memo_revisions WHERE memo_id='e1'").get().n).toBe(0);
 });

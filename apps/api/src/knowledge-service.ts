@@ -356,7 +356,8 @@ export function knowledgeService(db: DatabaseAdapter, auth: AuthContext) {
     }
     await Promise.all([visibleMemo(r.fromId), visibleMemo(r.toId), visibleMemo(r.sourceId)]);
     const role = r.role ?? "";
-    const result = await db
+    const relationId = createId("kr");
+    const insertRelation = db
       .prepare(
         `INSERT INTO knowledge_relations(id,workspace_id,kind,from_id,to_id,role,source_id,source_revision,valid_from,valid_to,created_by)
       SELECT ?,?, ?,a.memo_id,b.memo_id,?,s.id,c.revision,?,?,?
@@ -368,10 +369,10 @@ export function knowledgeService(db: DatabaseAdapter, auth: AuthContext) {
         AND b.type_key IN (SELECT value FROM json_each(t.to_types_json))
         AND (t.role_mode<>'required' OR ?<>'') AND (t.role_mode<>'none' OR ?='')
         AND (?='' OR json_array_length(t.roles_json)=0 OR ? IN (SELECT value FROM json_each(t.roles_json)))
-      ON CONFLICT DO NOTHING RETURNING id`,
+      ON CONFLICT DO NOTHING`,
       )
       .bind(
-        createId("kr"),
+        relationId,
         ws,
         r.kind,
         role,
@@ -387,15 +388,24 @@ export function knowledgeService(db: DatabaseAdapter, auth: AuthContext) {
         role,
         role,
         role,
-      )
-      .first<{ id: string }>();
-    const existing = result ??
-      (await db
+      );
+    // Use the exact state that produced source_revision, including closely spaced edits
+    // skipped by the regular history throttle. Invalid or repeated inserts have no new ID.
+    const captureEvidence = db.prepare(`INSERT INTO memo_revisions
+      (id,memo_id,revision,title,tags_json,content_json,content_markdown,content_text,content_hash,created_by)
+      SELECT ?,m.id,c.revision,m.title,m.tags_json,c.content_json,c.content_markdown,c.content_text,c.content_hash,r.created_by
+      FROM knowledge_relations r JOIN memos m ON m.id=r.source_id AND m.workspace_id=r.workspace_id
+      JOIN memo_contents c ON c.memo_id=m.id AND c.revision=r.source_revision
+      WHERE r.id=? AND r.workspace_id=? AND NOT EXISTS
+        (SELECT 1 FROM memo_revisions h WHERE h.memo_id=m.id AND h.revision=c.revision)`)
+      .bind(createId("rev"), relationId, ws);
+    await db.batch([insertRelation, captureEvidence]);
+    const existing = await db
         .prepare(
           "SELECT id FROM knowledge_relations WHERE workspace_id=? AND kind=? AND from_id=? AND to_id=? AND role=? AND source_id=? AND valid_from=? AND valid_to=? AND revoked=0",
         )
         .bind(ws, r.kind, r.fromId, r.toId, role, r.sourceId, r.validFrom, r.validTo)
-        .first<{ id: string }>());
+        .first<{ id: string }>();
     if (!existing) {
       throw new AppError("invalid_relation", "Choose compatible object types and role for this relation");
     }

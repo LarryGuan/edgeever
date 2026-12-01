@@ -66,8 +66,20 @@ test("an existing note can be mentioned by alias and a role can cite the mention
     const relation = profile.getByRole("listitem").filter({ hasText: projectTitle });
     await expect(relation).toContainText("负责人");
     await expect(relation.getByRole("button", { name: new RegExp(sourceTitle + " · v[0-9]+") })).toBeVisible();
+    const sourcePath = `/api/v1/memos/${sourceId}`;
+    const { editSession } = await (await page.request.post(sourcePath + "/edit-sessions")).json();
+    const laterText = "会后补充：负责人另行通知。";
+    const update = await page.request.patch(sourcePath, { data: {
+      editSessionId: editSession.id,
+      expectedRevision: editSession.baseRevision,
+      expectedContentHash: editSession.baseContentHash,
+      contentMarkdown: laterText,
+    } });
+    expect(update.ok(), await update.text()).toBe(true);
+    expect((await update.json()).memo.contentMarkdown).toBe(laterText);
     await relation.getByRole("button", { name: /查看记录时的正文/ }).click();
     await expect(relation.locator("pre")).toContainText(`#memo=${personId}`);
+    await expect(relation.locator("pre")).not.toContainText(laterText);
   } finally {
     for (const id of created) await page.request.delete(`/api/v1/memos/${id}`);
   }
