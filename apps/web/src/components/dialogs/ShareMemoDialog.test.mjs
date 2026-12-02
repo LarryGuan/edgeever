@@ -41,6 +41,7 @@ describe("ShareMemoDialog raw markdown link support", () => {
   });
 
   test("offers the interactive HTML presentation only for an HTML primary resource", () => {
+    expect(source).toContain('resource.role === "primary"');
     expect(source).toContain('resolveFileDocumentPreviewer(primaryResource).kind === "html"');
     expect(source).toContain('t("sharing.htmlInteractive")');
     expect(source).toContain('t("sharing.htmlInteractiveHint")');

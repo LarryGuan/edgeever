@@ -145,7 +145,8 @@ export const ShareMemoDialog = ({
   const markdownUrl = shareUrl ? `${shareUrl}.md` : "";
   const showMarkdownActions = memoQuery.isSuccess && memoQuery.data.memo.document?.storageMode !== "resource";
   const primaryResourceId = memoQuery.data?.memo.document?.primaryResourceId;
-  const primaryResource = resourceQuery.data?.resources.find((resource) => resource.id === primaryResourceId);
+  const primaryResource = resourceQuery.data?.resources.find((resource) => resource.role === "primary")
+    ?? resourceQuery.data?.resources.find((resource) => resource.id === primaryResourceId);
   const htmlShareAvailable = Boolean(primaryResource && resolveFileDocumentPreviewer(primaryResource).kind === "html");
   const isWorking = shareQuery.isLoading || createMutation.isPending || passwordMutation.isPending || presentationMutation.isPending || slugMutation.isPending || expiryMutation.isPending || revokeMutation.isPending;
   const slugTaken = slugMutation.error instanceof ApiRequestError && slugMutation.error.code === "share_slug_taken";
