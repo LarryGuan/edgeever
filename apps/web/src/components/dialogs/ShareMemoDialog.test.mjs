@@ -39,4 +39,11 @@ describe("ShareMemoDialog raw markdown link support", () => {
   test("switches compact hint text when password protection is active", () => {
     expect(source).toContain('share.passwordProtected\n                    ? t("sharing.markdownPasswordProtectedHint")\n                    : t("sharing.markdownHint")');
   });
+
+  test("offers the interactive HTML presentation only for an HTML primary resource", () => {
+    expect(source).toContain('resolveFileDocumentPreviewer(primaryResource).kind === "html"');
+    expect(source).toContain('t("sharing.htmlInteractive")');
+    expect(source).toContain('t("sharing.htmlInteractiveHint")');
+    expect(source).toContain('htmlPresentation: enabled ? "interactive" : "document"');
+  });
 });

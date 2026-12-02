@@ -99,6 +99,22 @@ describe("public memo share pages", () => {
     expect(html).not.toContain("old description");
   });
 
+  test("does not flash the EdgeEver document wrapper before an interactive HTML share loads", async () => {
+    const sqlite = createDatabase();
+    try {
+      sqlite.query("UPDATE memo_shares SET html_presentation = 'interactive' WHERE token = ?").run(token);
+      const html = await (await render(sqlite, `/share/${token}`)).text();
+      expect(html).toContain(`<title>A $&amp; $&#39; $$ &lt;script&gt;</title>`);
+      expect(html).toContain('<div id="root"></div>');
+      expect(html).toContain('<script type="module" src="/src/main.tsx"></script>');
+      expect(html).not.toContain("edgeever-shared-note");
+      expect(html).not.toContain('<pre lang=""');
+      expect(html).not.toContain("Published with EdgeEver");
+    } finally {
+      sqlite.close();
+    }
+  });
+
   test("marks the note's language as unknown and the generated text as English", async () => {
     const html = await (await render(createDatabase(), `/share/${token}`)).text();
     // The app shell still declares its own language; the note must not inherit it.

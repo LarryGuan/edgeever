@@ -3322,6 +3322,8 @@ export const ru = {
     passwordRateLimited: "Слишком много попыток. Попробуйте позже.",
     showUpdatedAt: "Показывать время обновления",
     showBranding: "Показывать бренд EdgeEver",
+    htmlInteractive: "Интерактивная HTML-страница",
+    htmlInteractiveHint: "Показывает исходную страницу во весь экран и запускает встроенный JavaScript, изолируя сеть, учётные данные EdgeEver, навигацию и формы.",
     publishedWith: "Опубликовано с помощью EdgeEver",
     readOnly: "Доступ только для чтения",
     publicLoading: "Загрузка общей заметки",

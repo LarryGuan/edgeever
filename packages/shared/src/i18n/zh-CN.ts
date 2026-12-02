@@ -3339,6 +3339,8 @@ export const zhCN = {
     passwordRateLimited: "尝试次数过多，请稍后再试。",
     showUpdatedAt: "显示最后更新时间",
     showBranding: "显示 EdgeEver 品牌",
+    htmlInteractive: "HTML 交互原页",
+    htmlInteractiveHint: "全屏显示原网页并运行内嵌 JavaScript；外部网络、EdgeEver 身份、跳转和表单仍被隔离。",
     publishedWith: "使用 EdgeEver 发布",
     readOnly: "只读分享",
     publicLoading: "正在加载分享笔记",

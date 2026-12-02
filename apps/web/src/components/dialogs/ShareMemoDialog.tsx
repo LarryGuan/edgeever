@@ -15,6 +15,7 @@ import { ShareQrCode } from "./ShareQrCode";
 import { SHARE_DIALOG_PRIMARY_BUTTON_CLASS_NAME, SHARE_DIALOG_WIDTH_CLASS_NAME } from "./share-dialog-layout";
 import { api, ApiRequestError, getConfiguredDesktopApiBaseUrl } from "@/lib/api";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { resolveFileDocumentPreviewer } from "@/lib/file-document-presentation";
 import { MemoNotebookSites } from "../MemoNotebookSites";
 
 export const getPublicShareUrl = (token: string) => {
@@ -57,6 +58,13 @@ export const ShareMemoDialog = ({
     retry: false,
     staleTime: 30_000,
   });
+  const resourceQuery = useQuery({
+    queryKey: ["memo-resources", memoId],
+    queryFn: () => api.listMemoResources(memoId),
+    enabled: open && memoQuery.data?.memo.document?.storageMode === "resource",
+    retry: false,
+    staleTime: 30_000,
+  });
   const createMutation = useMutation({
     mutationFn: () => api.createMemoShare(memoId),
     onSuccess: (data) => {
@@ -73,7 +81,7 @@ export const ShareMemoDialog = ({
     },
   });
   const presentationMutation = useMutation({
-    mutationFn: (settings: { showUpdatedAt?: boolean; showBranding?: boolean }) => api.updateMemoShare(memoId, settings),
+    mutationFn: (settings: { showUpdatedAt?: boolean; showBranding?: boolean; htmlPresentation?: "document" | "interactive" }) => api.updateMemoShare(memoId, settings),
     onSuccess: (data) => {
       queryClient.setQueryData(queryKey, data);
       void queryClient.invalidateQueries({ queryKey: ["memo-shares"] });
@@ -136,6 +144,9 @@ export const ShareMemoDialog = ({
   const shareUrl = share ? getPublicShareUrl(memoSharePathSegment(share)) : "";
   const markdownUrl = shareUrl ? `${shareUrl}.md` : "";
   const showMarkdownActions = memoQuery.isSuccess && memoQuery.data.memo.document?.storageMode !== "resource";
+  const primaryResourceId = memoQuery.data?.memo.document?.primaryResourceId;
+  const primaryResource = resourceQuery.data?.resources.find((resource) => resource.id === primaryResourceId);
+  const htmlShareAvailable = Boolean(primaryResource && resolveFileDocumentPreviewer(primaryResource).kind === "html");
   const isWorking = shareQuery.isLoading || createMutation.isPending || passwordMutation.isPending || presentationMutation.isPending || slugMutation.isPending || expiryMutation.isPending || revokeMutation.isPending;
   const slugTaken = slugMutation.error instanceof ApiRequestError && slugMutation.error.code === "share_slug_taken";
   const expiryInvalid = expiryMutation.error instanceof ApiRequestError && expiryMutation.error.code === "share_expiry_invalid";
@@ -285,6 +296,21 @@ export const ShareMemoDialog = ({
             ) : null}
 
             <div className="space-y-3 border-t border-slate-100 pt-3">
+              {htmlShareAvailable ? (
+                <div className="space-y-1.5 border-b border-slate-100 pb-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="share-html-interactive" className="text-xs font-normal leading-5 text-slate-600">{t("sharing.htmlInteractive")}</label>
+                    <Switch
+                      id="share-html-interactive"
+                      aria-label={t("sharing.htmlInteractive")}
+                      checked={share.htmlPresentation === "interactive"}
+                      disabled={isWorking}
+                      onCheckedChange={(enabled) => presentationMutation.mutate({ htmlPresentation: enabled ? "interactive" : "document" })}
+                    />
+                  </div>
+                  <p className="text-xs leading-5 text-slate-500">{t("sharing.htmlInteractiveHint")}</p>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="share-show-updated-at" className="text-xs font-normal leading-5 text-slate-600">{t("sharing.showUpdatedAt")}</label>
                 <Switch

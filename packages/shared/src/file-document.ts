@@ -14,6 +14,7 @@ export const inferFileDocumentFormatKey = (filename: string, mimeType?: string |
   if (extension === "docx" || mime.includes("wordprocessingml")) return "word";
   if (extension === "xlsx" || mime.includes("spreadsheetml")) return "spreadsheet";
   if (extension === "pptx" || mime.includes("presentationml")) return "presentation";
+  if (extension === "html" || extension === "htm" || mime === "text/html") return "html";
   if (mime.startsWith("audio/")) return "audio";
   if (mime.startsWith("video/")) return "video";
   if (mime.startsWith("image/")) return "image";

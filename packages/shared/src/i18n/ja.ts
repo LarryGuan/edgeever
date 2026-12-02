@@ -3311,6 +3311,8 @@ export const ja = {
     passwordRateLimited: "試行回数が多すぎます。しばらくしてから再試行してください。",
     showUpdatedAt: "最終更新日時を表示",
     showBranding: "EdgeEver のブランドを表示",
+    htmlInteractive: "インタラクティブ HTML ページ",
+    htmlInteractiveHint: "元のページを全画面表示し、埋め込み JavaScript を実行します。外部通信、EdgeEver の認証情報、画面遷移、フォームは引き続き隔離されます。",
     publishedWith: "EdgeEver で公開",
     readOnly: "読み取り専用の共有",
     publicLoading: "共有ノートを読み込み中",

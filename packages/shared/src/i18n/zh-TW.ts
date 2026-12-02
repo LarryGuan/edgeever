@@ -3321,6 +3321,8 @@ export const zhTW = {
     passwordRateLimited: "嘗試次數過多，請稍後再試。",
     showUpdatedAt: "顯示最後更新時間",
     showBranding: "顯示 EdgeEver 品牌",
+    htmlInteractive: "HTML 互動原頁",
+    htmlInteractiveHint: "全螢幕顯示原網頁並執行內嵌 JavaScript；外部網路、EdgeEver 身分、跳轉和表單仍會隔離。",
     publishedWith: "使用 EdgeEver 釋出",
     readOnly: "只讀分享",
     publicLoading: "正在載入分享筆記",

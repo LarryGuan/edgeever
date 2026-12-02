@@ -15,6 +15,7 @@ import { EdgeEverCodeBlock, codeBlockLowlight } from "@/lib/code-block";
 import { withEnvironmentTitlePrefix } from "@/lib/environment-title";
 import { resolvePublicShareBody } from "@/lib/public-share-body";
 import { PublicFileDocumentPreview } from "@/components/file-document/PublicFileDocumentPreview";
+import { resolveFileDocumentPreviewer } from "@/lib/file-document-presentation";
 import { sanitizeAndScopeCss } from "@/lib/css-sandbox";
 import {
   parseImageWidth,
@@ -208,6 +209,11 @@ const SharedDocument = ({
 export const isSharePasswordError = (error: unknown, code: string) =>
   error instanceof ApiRequestError && error.code === code;
 
+export const isInteractiveHtmlShare = (share: PublicMemoShare | undefined) =>
+  share?.htmlPresentation === "interactive"
+  && Boolean(share.fileDocument)
+  && resolveFileDocumentPreviewer(share.fileDocument!.resource).kind === "html";
+
 export const PublicSharePasswordForm = ({
   token,
   onUnlocked,
@@ -278,6 +284,7 @@ export const PublicSharePage = () => {
     retry: false,
   });
   const share = shareQuery.data?.share;
+  const interactiveHtml = isInteractiveHtmlShare(share);
   const passwordRequired = isSharePasswordError(shareQuery.error, "share_password_required");
   const expired = isSharePasswordError(shareQuery.error, "share_expired");
 
@@ -289,7 +296,9 @@ export const PublicSharePage = () => {
     document.head.appendChild(robots);
     if (share) {
       document.title = withEnvironmentTitlePrefix(
-        `${getMemoDisplayTitle(share.title, t("common.untitledMemo"))} · EdgeEver`,
+        interactiveHtml
+          ? getMemoDisplayTitle(share.title, t("common.untitledMemo"))
+          : `${getMemoDisplayTitle(share.title, t("common.untitledMemo"))} · EdgeEver`,
         { development: import.meta.env.DEV, profile: __EDGEEVER_DEVELOPMENT_PROFILE__ },
       );
     } else if (passwordRequired) {
@@ -302,7 +311,7 @@ export const PublicSharePage = () => {
       document.title = previousTitle;
       robots.remove();
     };
-  }, [passwordRequired, share, t]);
+  }, [interactiveHtml, passwordRequired, share, t]);
 
   if (shareQuery.isLoading) {
     return (
@@ -324,6 +333,14 @@ export const PublicSharePage = () => {
           <h1 className="mt-4 text-xl font-semibold text-slate-900">{t(expired ? "sharing.publicExpired" : "sharing.publicUnavailable")}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-500">{t(expired ? "sharing.publicExpiredHint" : "sharing.publicUnavailableHint")}</p>
         </section>
+      </main>
+    );
+  }
+
+  if (interactiveHtml && share.fileDocument) {
+    return (
+      <main className="h-[100dvh] w-full overflow-hidden bg-white">
+        <PublicFileDocumentPreview document={share.fileDocument} updatedAt={share.updatedAt} interactiveHtml />
       </main>
     );
   }

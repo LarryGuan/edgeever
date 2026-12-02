@@ -49,10 +49,11 @@ class SqliteD1Database {
 const sourceToken = "s".repeat(43);
 const targetToken = "t".repeat(43);
 
-const createDatabaseEnvironment = ({ presentationMigration = true } = {}) => {
+const createDatabaseEnvironment = ({ presentationMigration = true, htmlPresentationMigration = true } = {}) => {
   const sqlite = new Database(":memory:");
   for (const migration of globSync("migrations/*.sql").sort()) {
     if (!presentationMigration && migration.endsWith("0083_memo_share_presentation.sql")) continue;
+    if (!htmlPresentationMigration && migration.endsWith("0101_memo_share_html_presentation.sql")) continue;
     sqlite.exec(readFileSync(migration, "utf8"));
   }
   sqlite.query("INSERT INTO workspaces (id, name, is_personal) VALUES (?, ?, 1)")
@@ -192,6 +193,35 @@ describe("public memo shares", () => {
           .toEqual({ show_updated_at: Number(expected.showUpdatedAt), show_branding: Number(expected.showBranding) });
         expect(sqlite.query("SELECT password_hash, password_encrypted FROM memo_shares WHERE token = ?").get(sourceToken))
           .toEqual(passwordBefore);
+      }
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  test("adds a backward-compatible HTML presentation mode and publishes explicit changes", async () => {
+    const { sqlite, environment } = createDatabaseEnvironment({ htmlPresentationMigration: false });
+    try {
+      const before = sqlite.query("SELECT * FROM memo_shares ORDER BY id").all();
+      sqlite.exec(readFileSync("migrations/0101_memo_share_html_presentation.sql", "utf8"));
+      expect(sqlite.prepare("SELECT * FROM memo_shares ORDER BY id").all()).toEqual(
+        before.map((row) => ({ ...row, html_presentation: "document" })),
+      );
+
+      const app = createShareApp(environment);
+      const path = "/api/v1/memos/memo_source/share";
+      for (const mode of ["interactive", "document"]) {
+        const response = await app.request(path, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ htmlPresentation: mode }),
+        }, environment);
+        expect(response.status).toBe(200);
+        expect((await response.json()).share.htmlPresentation).toBe(mode);
+        expect((await (await app.request(path, {}, environment)).json()).share.htmlPresentation).toBe(mode);
+        expect((await (await app.request(`/api/public/shares/${sourceToken}`, {}, environment)).json()).share.htmlPresentation).toBe(mode);
+        expect(sqlite.query("SELECT html_presentation FROM memo_shares WHERE token = ?").get(sourceToken))
+          .toEqual({ html_presentation: mode });
       }
     } finally {
       sqlite.close();

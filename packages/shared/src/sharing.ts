@@ -16,6 +16,8 @@ export type MemoShare = {
   /** Independent standalone-page controls; both default to visible. */
   showUpdatedAt: boolean;
   showBranding: boolean;
+  /** Fullscreen interactive rendering is available only to HTML file notes. */
+  htmlPresentation: "document" | "interactive";
   /** Plaintext is returned only immediately after the owner enables or regenerates a password. */
   password?: string;
   /** UTC instant after which the public link stops working; null never expires. Older servers omit it. */
@@ -104,6 +106,8 @@ export type PublicMemoShare = {
   /** Older servers and notebook shares may omit these; omission means visible. */
   showUpdatedAt?: boolean;
   showBranding?: boolean;
+  /** Older servers omit this; omission keeps the normal document shell. */
+  htmlPresentation?: "document" | "interactive";
   /** Present when the shared memo is backed by one primary file resource. */
   fileDocument?: PublicFileDocument | null;
 };

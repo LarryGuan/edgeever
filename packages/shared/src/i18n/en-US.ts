@@ -3322,6 +3322,8 @@ export const enUS = {
     passwordRateLimited: "Too many attempts. Please try again later.",
     showUpdatedAt: "Show last-updated time",
     showBranding: "Show EdgeEver branding",
+    htmlInteractive: "Interactive HTML page",
+    htmlInteractiveHint: "Shows the original page fullscreen and runs embedded JavaScript while isolating network access, EdgeEver identity, navigation and forms.",
     publishedWith: "Published with EdgeEver",
     readOnly: "Read-only share",
     publicLoading: "Loading shared note",

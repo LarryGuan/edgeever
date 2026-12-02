@@ -33,6 +33,7 @@ type MemoShareRow = {
   password_hash: string | null;
   show_updated_at?: number | null;
   show_branding?: number | null;
+  html_presentation?: string | null;
   expires_at?: string | null;
   view_count?: number | null;
   last_viewed_at?: string | null;
@@ -53,6 +54,7 @@ type PublicMemoShareRow = {
   expires_at: string | null;
   show_updated_at?: number | null;
   show_branding?: number | null;
+  html_presentation?: string | null;
   note_body_font: string | null;
 } & NoteProseAccountRow;
 type ShareGateRow = {
@@ -85,6 +87,7 @@ const mapMemoShare = (row: MemoShareRow, password?: string): MemoShare => ({
   passwordProtected: Boolean(row.password_hash),
   showUpdatedAt: row.show_updated_at !== 0,
   showBranding: row.show_branding !== 0,
+  htmlPresentation: row.html_presentation === "interactive" ? "interactive" : "document",
   expiresAt: row.expires_at ?? null,
   expired: isMemoShareExpired(row.expires_at),
   viewCount: row.view_count ?? 0,
@@ -122,7 +125,7 @@ const loadShareGate = async (c: AppContext, token: string) =>
      LIMIT 1`
   ).bind(token).first<ShareGateRow>();
 
-const selectMemoShareSql = `SELECT memo_id, token, slug, created_at, updated_at, password_hash, password_encrypted, show_updated_at, show_branding,
+const selectMemoShareSql = `SELECT memo_id, token, slug, created_at, updated_at, password_hash, password_encrypted, show_updated_at, show_branding, html_presentation,
          expires_at, view_count, last_viewed_at
   FROM memo_shares WHERE memo_id = ? AND workspace_id = ?`;
 
@@ -185,7 +188,7 @@ export const registerPublicShareRoutes = (app: Hono<AppEnv>) => {
     if (!token) return notFound(c, "Shared note not found");
 
     const row = await c.env.storage.db.prepare(
-      `SELECT ms.workspace_id, m.title, mc.content_json, mc.content_markdown, m.tags_json, m.updated_at, ms.password_hash, ms.expires_at, ms.show_updated_at, ms.show_branding,
+      `SELECT ms.workspace_id, m.title, mc.content_json, mc.content_markdown, m.tags_json, m.updated_at, ms.password_hash, ms.expires_at, ms.show_updated_at, ms.show_branding, ms.html_presentation,
               u.note_body_font, u.note_prose_font_size, u.note_prose_line_height, u.note_prose_palette,
               u.note_prose_custom_css, u.note_prose_custom_colors
        FROM memo_shares ms
@@ -243,6 +246,7 @@ export const registerPublicShareRoutes = (app: Hono<AppEnv>) => {
       prose: publicNoteProseFromAccount(presentAccountNoteProse(row)),
       showUpdatedAt: row.show_updated_at !== 0,
       showBranding: row.show_branding !== 0,
+      htmlPresentation: row.html_presentation === "interactive" ? "interactive" : "document",
       fileDocument: fileIdentity && fileResource
         ? mapPublicFileDocument(
           fileIdentity.formatKey,
@@ -328,7 +332,7 @@ export const registerMemoShareRoutes = (app: Hono<AppEnv>) => {
     const limit = Number.isSafeInteger(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 50;
     const offset = Number.isSafeInteger(parsedOffset) ? Math.min(1_000_000, Math.max(0, parsedOffset)) : 0;
     const rows = await c.env.storage.db.prepare(
-      `SELECT ms.memo_id, ms.token, ms.slug, ms.created_at, ms.updated_at, ms.password_hash, ms.show_updated_at, ms.show_branding,
+      `SELECT ms.memo_id, ms.token, ms.slug, ms.created_at, ms.updated_at, ms.password_hash, ms.show_updated_at, ms.show_branding, ms.html_presentation,
               ms.expires_at, ms.view_count, ms.last_viewed_at,
               m.title, m.notebook_id, n.name AS notebook_name
        FROM memo_shares ms
@@ -414,7 +418,7 @@ export const registerMemoShareRoutes = (app: Hono<AppEnv>) => {
 
     c.header("Cache-Control", "private, no-store");
     const row = await c.env.storage.db.prepare(
-      `SELECT ms.memo_id, ms.token, ms.slug, ms.created_at, ms.updated_at, ms.password_hash, ms.password_encrypted, ms.show_updated_at, ms.show_branding,
+      `SELECT ms.memo_id, ms.token, ms.slug, ms.created_at, ms.updated_at, ms.password_hash, ms.password_encrypted, ms.show_updated_at, ms.show_branding, ms.html_presentation,
               ms.expires_at, ms.view_count, ms.last_viewed_at
        FROM memo_shares ms
        INNER JOIN memos m ON m.id = ms.memo_id AND m.workspace_id = ms.workspace_id
@@ -475,7 +479,7 @@ export const registerMemoShareRoutes = (app: Hono<AppEnv>) => {
 
     const now = isoNow();
     const actor = getAuditActor(c);
-    const { passwordProtected, password, slug, showUpdatedAt, showBranding, expiresAt } = c.req.valid("json");
+    const { passwordProtected, password, slug, showUpdatedAt, showBranding, htmlPresentation, expiresAt } = c.req.valid("json");
     const nextExpiresAt = expiresAt ? new Date(expiresAt).toISOString() : expiresAt;
     if (nextExpiresAt && nextExpiresAt <= now) {
       return apiError(c, "share_expiry_invalid", "The expiry must be in the future", 400);
@@ -506,14 +510,17 @@ export const registerMemoShareRoutes = (app: Hono<AppEnv>) => {
       await audit(c.env.storage.db, actor.actorType, actor.actorId, slug ? "memo.share_slug_set" : "memo.share_slug_clear", "memo", memoId, {});
     }
     if ((showUpdatedAt !== undefined && showUpdatedAt !== (existing.show_updated_at !== 0)) ||
-        (showBranding !== undefined && showBranding !== (existing.show_branding !== 0))) {
+        (showBranding !== undefined && showBranding !== (existing.show_branding !== 0)) ||
+        (htmlPresentation !== undefined && htmlPresentation !== (existing.html_presentation === "interactive" ? "interactive" : "document"))) {
       await c.env.storage.db.prepare(
         `UPDATE memo_shares
-         SET show_updated_at = COALESCE(?, show_updated_at), show_branding = COALESCE(?, show_branding), updated_at = ?
+         SET show_updated_at = COALESCE(?, show_updated_at), show_branding = COALESCE(?, show_branding),
+             html_presentation = COALESCE(?, html_presentation), updated_at = ?
          WHERE memo_id = ? AND workspace_id = ?`
       ).bind(
         showUpdatedAt === undefined ? null : Number(showUpdatedAt),
         showBranding === undefined ? null : Number(showBranding),
+        htmlPresentation ?? null,
         now, memoId, workspaceId,
       ).run();
       await audit(
@@ -523,7 +530,7 @@ export const registerMemoShareRoutes = (app: Hono<AppEnv>) => {
         "memo.share_presentation_update",
         "memo",
         memoId,
-        { showUpdatedAt, showBranding },
+        { showUpdatedAt, showBranding, htmlPresentation },
       );
     }
     if (nextExpiresAt !== undefined && nextExpiresAt !== (existing.expires_at ?? null)) {

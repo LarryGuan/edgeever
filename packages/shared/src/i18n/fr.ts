@@ -3507,6 +3507,8 @@ export const fr = {
     passwordRateLimited: "Trop de tentatives. Veuillez réessayer plus tard.",
     showUpdatedAt: "Afficher la date de dernière modification",
     showBranding: "Afficher la marque EdgeEver",
+    htmlInteractive: "Page HTML interactive",
+    htmlInteractiveHint: "Affiche la page d’origine en plein écran et exécute le JavaScript intégré tout en isolant le réseau, l’identité EdgeEver, la navigation et les formulaires.",
     publishedWith: "Publié avec EdgeEver",
     readOnly: "Partage en lecture seule",
     publicLoading: "Chargement de la note partagée…",

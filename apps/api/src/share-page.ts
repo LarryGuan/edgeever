@@ -16,6 +16,7 @@ type SharePageRow = {
   updated_at: string;
   show_updated_at: number;
   show_branding: number;
+  html_presentation: string;
 };
 
 export type PublicMemoSharePageTarget = {
@@ -106,7 +107,7 @@ export const publicShareMarkdown = (title: string | null, body: string, publicRe
 };
 
 const loadShare = (db: DatabaseAdapter, token: string) => db.prepare(
-  `SELECT m.title, mc.content_markdown, ms.password_hash, ms.expires_at, m.updated_at, ms.show_updated_at, ms.show_branding
+  `SELECT m.title, mc.content_markdown, ms.password_hash, ms.expires_at, m.updated_at, ms.show_updated_at, ms.show_branding, ms.html_presentation
    FROM memo_shares ms
    INNER JOIN memos m ON m.id = ms.memo_id AND m.workspace_id = ms.workspace_id
    INNER JOIN memo_contents mc ON mc.memo_id = m.id
@@ -156,6 +157,7 @@ export const renderPublicMemoSharePage = async (
   const expired = Boolean(row) && isMemoShareExpired(row?.expires_at);
   const locked = !expired && Boolean(row?.password_hash);
   const readable = Boolean(row) && !expired && !locked;
+  const interactiveHtml = readable && row?.html_presentation === "interactive";
   const fileResourceId = fileDocumentResourceId(parseFileDocument(row?.content_markdown));
   const publicResourceUrl = token && fileResourceId
     ? `${url.origin}/api/public/shares/${encodeURIComponent(token)}/resources/${encodeURIComponent(fileResourceId)}/blob`
@@ -198,10 +200,10 @@ export const renderPublicMemoSharePage = async (
     : "";
   // The page inherits the app shell's language, which says nothing about the note.
   // The note's own title and body are marked as unknown; text generated here is English.
-  const article = readable
+  const article = readable && !interactiveHtml
     ? `<article id="edgeever-shared-note" style="max-width:44rem;margin:1.5rem auto;padding:0 1rem"><h1 lang="${noteTitle ? "" : "en"}">${escapeHtml(title)}</h1>${updatedTime}<pre lang="" style="white-space:pre-wrap;font:inherit">${escapeHtml(body)}</pre>${branding}</article>`
     : "";
-  const metadata = `<title>${escapeHtml(`${title} · EdgeEver`)}</title>
+  const metadata = `<title>${escapeHtml(interactiveHtml ? title : `${title} · EdgeEver`)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <meta name="robots" content="${PUBLIC_PAGE_ROBOTS}">
 <link rel="canonical" href="${escapeHtml(canonical)}">

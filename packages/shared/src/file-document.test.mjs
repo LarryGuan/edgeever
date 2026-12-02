@@ -39,6 +39,7 @@ describe("file document contract", () => {
   test("recognizes common files and leaves normal Markdown on the existing path", () => {
     expect(inferFileDocumentFormatKey("system.d2", "text/plain")).toBe("d2");
     expect(inferFileDocumentFormatKey("report.pdf", "application/pdf")).toBe("pdf");
+    expect(inferFileDocumentFormatKey("report.html", "text/html")).toBe("html");
     expect(inferFileDocumentFormatKey("unknown.bin", "application/octet-stream")).toBe("generic-file");
     expect(resolveDocumentDescriptor("# normal note")).toMatchObject({ storageMode: "inline", formatKey: "markdown" });
   });

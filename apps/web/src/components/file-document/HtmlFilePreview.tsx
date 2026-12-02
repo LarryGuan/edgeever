@@ -13,9 +13,11 @@ type PreviewState =
 export const HtmlFilePreview = ({
   resource,
   readResource,
+  interactive = false,
 }: {
   resource: FileDocumentPreviewResource;
   readResource: (resourceId: string) => Promise<Blob>;
+  interactive?: boolean;
 }) => {
   const { t } = useTranslation();
   const [state, setState] = useState<PreviewState>({ status: "loading" });
@@ -28,7 +30,7 @@ export const HtmlFilePreview = ({
       .then((result) => {
         if (cancelled) return;
         setState(result.ok
-          ? { status: "ready", html: sanitizeHtmlFilePreview(result.html) }
+          ? { status: "ready", html: sanitizeHtmlFilePreview(result.html, { allowScripts: interactive }) }
           : { status: result.reason });
       })
       .catch(() => {
@@ -37,7 +39,7 @@ export const HtmlFilePreview = ({
     return () => {
       cancelled = true;
     };
-  }, [readResource, resource.id, resource.sha256, resource.updatedAt]);
+  }, [interactive, readResource, resource.id, resource.sha256, resource.updatedAt]);
 
   if (state.status === "loading") {
     return (
@@ -64,7 +66,7 @@ export const HtmlFilePreview = ({
   return (
     <iframe
       className="h-full w-full border-0 bg-white"
-      sandbox=""
+      sandbox={interactive ? "allow-scripts" : ""}
       referrerPolicy="no-referrer"
       srcDoc={state.html}
       title={t("fileNote.htmlPreviewTitle", { filename: resource.filename || resource.id })}
